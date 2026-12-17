@@ -1,0 +1,11 @@
+node_modules/
+*.sqlite*
+.env*
+data/
+secrets/
+data-lan/
+!.env.example
+*.key
+*.pem
+*.crt
+.DS_Store

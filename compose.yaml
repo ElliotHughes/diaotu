@@ -1,0 +1,49 @@
+x-mcp: &mcp
+  build:
+    context: .
+    dockerfile: mcp/Dockerfile
+  restart: unless-stopped
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+
+x-env: &env
+  BIND: 0.0.0.0
+  LOGIN_HASH: /run/login.sha256
+  NODE_ENV: production
+
+services:
+  web:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "${LAN_IP:-127.0.0.1}:8765:80"
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+  mcp:
+    <<: *mcp
+    ports:
+      - "127.0.0.1:8767:8767"
+    environment:
+      <<: *env
+      ISSUER: ${PROXY_ISSUER:-https://localhost:8766}
+      AUTH_DB: /data/auth.sqlite
+    volumes:
+      - ./data:/data
+      - ./secrets/login.sha256:/run/login.sha256:ro
+  mcp-lan:
+    <<: *mcp
+    ports:
+      - "${LAN_IP:-127.0.0.1}:8766:8767"
+    environment:
+      <<: *env
+      ISSUER: https://${LAN_IP:-127.0.0.1}:8766
+      AUTH_DB: /data/auth.sqlite
+      TLS_CERT: /run/lan.crt
+      TLS_KEY: /run/lan.key
+    volumes:
+      - ./data-lan:/data
+      - ./secrets/login.sha256:/run/login.sha256:ro
+      - ./secrets/lan.crt:/run/lan.crt:ro
+      - ./secrets/lan.key:/run/lan.key:ro
